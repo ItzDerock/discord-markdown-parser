@@ -296,6 +296,29 @@ describe('Parse', () => {
     ]);
   });
 
+  test('GIVEN a codeblock with repeated line breaks THEN only trim the surrounding ones', () => {
+    expect(parse('```js\n\n\nconst a = 1;\n\n\nconst b = 2;\n\n\n```')).toEqual([
+      {
+        type: 'codeBlock',
+        lang: 'js',
+        inQuote: false,
+        content: 'const a = 1;\n\n\nconst b = 2;',
+      },
+    ]);
+  });
+
+  test('GIVEN an unclosed codeblock with many line breaks THEN parse without excessive backtracking', () => {
+    // Kept short on purpose: a regression should fail this test within seconds, not hang the run.
+    const input = '```a' + '\n'.repeat(500) + 'x';
+
+    const start = performance.now();
+    const result = parse(input);
+    const elapsed = performance.now() - start;
+
+    expect(result.some((node) => node.type === 'codeBlock')).toBe(false);
+    expect(elapsed).toBeLessThan(500);
+  });
+
   test('GIVEN a string with em THEN parse the em', () => {
     expect(parse('*Hello world!*')).toEqual([
       {

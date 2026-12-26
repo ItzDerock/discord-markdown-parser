@@ -56,11 +56,14 @@ export const BlockQuoteRegex = /^( *>>> ([\s\S]*))|^( *> [^\n]*(\n *> [^\n]*)*\n
 /**
  * Matches code blocks with optional language specification.
  *
+ * Runs of line breaks are matched as a whole, so that an unclosed code block
+ * cannot cause excessive backtracking.
+ *
  * @example ```javascript
  * const example = "code";
  * ```
  */
-export const CodeBlockRegex = /^```(([a-z0-9_+\-.#]+?)\n+)?\n*([^]+?)\n*```/i;
+export const CodeBlockRegex = /^```(?:(([a-z0-9_+\-.#]+)\n+)|\n*)([^](?:[^\n]|\n+(?!\n|```))*?)\n*```/i;
 
 /**
  * Matches the ¯\_(ツ)_/¯ emoticon.
