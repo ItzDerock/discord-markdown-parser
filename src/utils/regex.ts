@@ -125,11 +125,11 @@ export const SlashCommandRegex =
   /^<\/([-_'\p{L}\p{N}\p{sc=Deva}\p{sc=Thai}]{1,32}(?: [-_'\p{L}\p{N}\p{sc=Deva}\p{sc=Thai}]{1,32}){0,2})?:(\d{17,21})>/u;
 
 /**
- * Matches for guild navigation mentions.
- * The `linked-roles` type adds in another opptional :ROLE-ID field.
+ * Matches guild navigation mentions with a literal `id` prefix.
+ * Only `linked-roles` accepts an optional role ID.
  *
- * @example <12345679012345678:customize>
+ * @example <id:customize>
  *
  * @see {@link https://discord.com/developers/docs/reference#message-formatting-guild-navigation-types} for available types
  */
-export const GuildNavigationRegex = /^<(\d{17,20}):(?:(customize|browse|guide)|(linked-roles)(:\d{17,20})?)>/;
+export const GuildNavigationRegex = /^<(id):(?:(customize|browse|guide)|(linked-roles)(:\d{17,20})?)>/;
