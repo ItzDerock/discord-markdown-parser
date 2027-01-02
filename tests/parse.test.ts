@@ -677,7 +677,7 @@ describe('Parse', () => {
     expect(nodes.every((node) => node.type === 'text')).toBe(true);
     expect(nodes.map((node) => node.content).join('')).toBe(input);
   });
-  
+
   test('GIVEN a slash command mention without a name THEN do not throw and parse it as plain text', () => {
     const input = '</:123456789123456780>';
     expect(() => parse(input)).not.toThrow();
