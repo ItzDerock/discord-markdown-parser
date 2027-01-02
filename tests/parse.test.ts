@@ -671,6 +671,12 @@ describe('Parse', () => {
     ]);
   });
 
+  test('GIVEN a slash command mention without a name THEN do not throw and parse it as plain text', () => {
+    const input = '</:123456789123456780>';
+    expect(() => parse(input)).not.toThrow();
+    expect(parse(input).some((node) => node.type === 'slashCommand')).toBe(false);
+  });
+
   test('GIVEN a guild navigation customize mention THEN parse the guild navigation mention', () => {
     expect(parse('<123456789123456780:customize>')).toEqual([
       {
