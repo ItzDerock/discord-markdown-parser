@@ -56,11 +56,14 @@ export const BlockQuoteRegex = /^( *>>> ([\s\S]*))|^( *> [^\n]*(\n *> [^\n]*)*\n
 /**
  * Matches code blocks with optional language specification.
  *
+ * Runs of line breaks are matched as a whole, so that an unclosed code block
+ * cannot cause excessive backtracking.
+ *
  * @example ```javascript
  * const example = "code";
  * ```
  */
-export const CodeBlockRegex = /^```(([a-z0-9_+\-.#]+?)\n+)?\n*([^]+?)\n*```/i;
+export const CodeBlockRegex = /^```(?:(([a-z0-9_+\-.#]+)\n+)|\n*)([^](?:[^\n]|\n+(?!\n|```))*?)\n*```/i;
 
 /**
  * Matches the ¯\_(ツ)_/¯ emoticon.
@@ -122,7 +125,7 @@ export const SubtextRegex = /^-# +([^\n]+?)(\n|$)/;
  * Commands can also be nested up to 3 times (</command group subcommand:id>)
  */
 export const SlashCommandRegex =
-  /^<\/([-_'\p{L}\p{N}\p{sc=Deva}\p{sc=Thai}]{1,32}(?: [-_'\p{L}\p{N}\p{sc=Deva}\p{sc=Thai}]{1,32}){0,2})?:(\d{17,21})>/u;
+  /^<\/([-_'\p{L}\p{N}\p{sc=Deva}\p{sc=Thai}]{1,32}(?: [-_'\p{L}\p{N}\p{sc=Deva}\p{sc=Thai}]{1,32}){0,2}):(\d{17,21})>/u;
 
 /**
  * Matches guild navigation mentions with a literal `id` prefix.

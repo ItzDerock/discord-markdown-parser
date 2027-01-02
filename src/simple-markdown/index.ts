@@ -681,7 +681,9 @@ var TABLES = (function () {
 })();
 
 var LINK_INSIDE = '(?:\\[[^\\]]*\\]|[^\\[\\]]|\\](?=[^\\[]*\\]))*';
-var LINK_HREF_AND_TITLE = '\\s*<?((?:\\([^)]*\\)|[^\\s\\\\]|\\\\.)*?)>?(?:\\s+[\'"]([\\s\\S]*?)[\'"])?\\s*';
+// Parentheses in the href must be balanced or escaped, like on Discord. The single character alternative must not
+// match them, since `(\)` could then be matched in two ways, which causes exponential backtracking.
+var LINK_HREF_AND_TITLE = '\\s*<?((?:\\([^)]*\\)|[^\\s\\\\()]|\\\\.)*?)>?(?:\\s+[\'"]([\\s\\S]*?)[\'"])?\\s*';
 var AUTOLINK_MAILTO_CHECK_R = /mailto:/i;
 
 var parseRef = function (capture: Capture, state: State, refNode: RefNode): RefNode {
