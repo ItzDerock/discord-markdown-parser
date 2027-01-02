@@ -671,6 +671,13 @@ describe('Parse', () => {
     ]);
   });
 
+  test('GIVEN a numeric guild navigation prefix THEN treat the mention as text', () => {
+    const input = '<123456789012345678:customize>';
+    const nodes = parse(input);
+    expect(nodes.every((node) => node.type === 'text')).toBe(true);
+    expect(nodes.map((node) => node.content).join('')).toBe(input);
+  });
+  
   test('GIVEN a slash command mention without a name THEN do not throw and parse it as plain text', () => {
     const input = '</:123456789123456780>';
     expect(() => parse(input)).not.toThrow();
@@ -678,40 +685,40 @@ describe('Parse', () => {
   });
 
   test('GIVEN a guild navigation customize mention THEN parse the guild navigation mention', () => {
-    expect(parse('<123456789123456780:customize>')).toEqual([
+    expect(parse('<id:customize>')).toEqual([
       {
         type: 'guildNavigation',
-        id: '123456789123456780',
+        id: 'id',
         navigation: 'customize',
       },
     ]);
   });
 
   test('GIVEN a guild navigation browse mention THEN parse the guild navigation mention', () => {
-    expect(parse('<123456789123456780:browse>')).toEqual([
+    expect(parse('<id:browse>')).toEqual([
       {
         type: 'guildNavigation',
-        id: '123456789123456780',
+        id: 'id',
         navigation: 'browse',
       },
     ]);
   });
 
   test('GIVEN a guild navigation guide mention THEN parse the guild navigation mention', () => {
-    expect(parse('<123456789123456780:guide>')).toEqual([
+    expect(parse('<id:guide>')).toEqual([
       {
         type: 'guildNavigation',
-        id: '123456789123456780',
+        id: 'id',
         navigation: 'guide',
       },
     ]);
   });
 
   test('GIVEN a guild navigation linked-roles mention without role ID THEN parse the guild navigation mention', () => {
-    expect(parse('<123456789123456780:linked-roles>')).toEqual([
+    expect(parse('<id:linked-roles>')).toEqual([
       {
         type: 'guildNavigation',
-        id: '123456789123456780',
+        id: 'id',
         navigation: 'linked-roles',
         roleId: null,
       },
@@ -719,10 +726,10 @@ describe('Parse', () => {
   });
 
   test('GIVEN a guild navigation linked-roles mention with role ID THEN parse the guild navigation mention', () => {
-    expect(parse('<123456789123456780:linked-roles:987654321987654321>')).toEqual([
+    expect(parse('<id:linked-roles:987654321987654321>')).toEqual([
       {
         type: 'guildNavigation',
-        id: '123456789123456780',
+        id: 'id',
         navigation: 'linked-roles',
         roleId: '987654321987654321',
       },
@@ -730,16 +737,14 @@ describe('Parse', () => {
   });
 
   test('GIVEN a message with mixed guild navigation mentions THEN parse them correctly', () => {
-    expect(
-      parse('Check out <123456789123456780:customize> and <987654321987654321:linked-roles:123456789123456789>')
-    ).toEqual([
+    expect(parse('Check out <id:customize> and <id:linked-roles:123456789123456789>')).toEqual([
       {
         type: 'text',
         content: 'Check out ',
       },
       {
         type: 'guildNavigation',
-        id: '123456789123456780',
+        id: 'id',
         navigation: 'customize',
       },
       {
@@ -748,7 +753,7 @@ describe('Parse', () => {
       },
       {
         type: 'guildNavigation',
-        id: '987654321987654321',
+        id: 'id',
         navigation: 'linked-roles',
         roleId: '123456789123456789',
       },
