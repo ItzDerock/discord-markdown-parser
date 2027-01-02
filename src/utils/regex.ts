@@ -89,8 +89,10 @@ export const StrikeThroughRegex = /^~~([\s\S]+?)~~(?!_)/;
  *
  * This regex is designed to capture text up to certain delimiters
  * like punctuation, newlines, or specific patterns.
+ *
+ * Digits are only a delimiter if they are the start of a keycap emoji, such as 1️⃣.
  */
-export const TextRegex = /^[\s\S]+?(?=[^0-9A-Za-z\s]| {2,}\n|\n|\w+:\S|$)/;
+export const TextRegex = /^[\s\S]+?(?=[^0-9A-Za-z\s]|[0-9]\uFE0F?\u20E3| {2,}\n|\n|\w+:\S|$)/;
 
 /**
  * Matches Discord timestamp mentions.

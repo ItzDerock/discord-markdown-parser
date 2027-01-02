@@ -33,7 +33,7 @@ import { em, looseEm } from './rules/em';
 import { br } from './rules/br';
 
 // rules normal users can use
-export const rules: Record<string, ParserRule> = {
+const defaultRules = {
   blockQuote,
   codeBlock,
   newline: SimpleMarkdown.defaultRules.newline,
@@ -70,7 +70,9 @@ export const rules: Record<string, ParserRule> = {
   guildNavigation,
   soundboard,
   gameMention,
-};
+} satisfies Record<string, ParserRule>;
+
+export const rules: Record<string, ParserRule> = defaultRules;
 
 // for use in webhooks, embeds, etc
 export const rulesExtended: Record<string, ParserRule> = {
@@ -91,5 +93,6 @@ export function parse(input: string, type: 'normal' | 'extended' = 'normal') {
 export default parse;
 
 // some types
-export type RuleTypes = keyof typeof rules;
-export type RuleTypesExtended = keyof typeof rulesExtended;
+export type RuleTypes = keyof typeof defaultRules;
+export type RuleTypesExtended = RuleTypes;
+export type { ASTNode, Parser, ParserRule, SingleASTNode, State } from './simple-markdown';

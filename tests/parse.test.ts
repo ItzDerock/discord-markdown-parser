@@ -31,6 +31,37 @@ describe('Parse', () => {
     ]);
   });
 
+  test.each(['1️⃣', '1⃣', '#️⃣', '*️⃣'])('GIVEN text before the keycap emoji %s THEN parse the emoji', (name) => {
+    expect(parse(`vote 1${name} `)).toEqual([
+      { type: 'text', content: 'vote 1' },
+      { type: 'twemoji', name },
+      { type: 'text', content: ' ' },
+    ]);
+  });
+
+  test('GIVEN digits without a keycap THEN parse them as text', () => {
+    expect(parse('a 1 b 23')).toEqual([{ type: 'text', content: 'a 1 b 23' }]);
+  });
+
+  test.each(['*', '**', '_', '__', '**_'])('GIVEN thousands of %s THEN do not exceed the call stack', (syntax) => {
+    for (const length of [4000, 50_000]) {
+      const nodes = parse(syntax.repeat(length / syntax.length));
+      expect(nodes.length).toBeGreaterThan(0);
+    }
+
+    // the limit must not affect what is parsed afterwards
+    expect(parse('**a**')).toEqual([{ type: 'strong', content: [{ type: 'text', content: 'a' }] }]);
+  });
+
+  test('GIVEN every kind of formatting nested THEN parse all of it', () => {
+    const nested = ['blockQuote', 'strong', 'underline', 'strikethrough', 'spoiler', 'em'].reduceRight<unknown[]>(
+      (content, type) => [{ type, content }],
+      [{ type: 'text', content: 'a' }]
+    );
+
+    expect(parse('> **__~~||*a*||~~__**')).toEqual(nested);
+  });
+
   test('GIVEN a string with a emoji THEN parse the emoji', () => {
     expect(parse('Hello 🦄 <:configuration:933601260559544330> ')).toEqual([
       {

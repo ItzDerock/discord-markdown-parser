@@ -165,6 +165,12 @@ var preprocess = function (source: string): string {
   return source.replace(CR_NEWLINE_R, '\n').replace(FORMFEED_R, '').replace(TAB_R, '    ');
 };
 
+/**
+ * How many levels deep content can be nested. Each level is a recursive call, so without a limit,
+ * a message with thousands of asterisks exceeds the size of the call stack.
+ */
+var MAX_DEPTH = 100;
+
 var populateInitialState = function (givenState?: State | null, defaultState?: State | null): State {
   var state: State = givenState || {};
   if (defaultState != null) {
@@ -241,7 +247,19 @@ var parserFor = function (rules: ParserRules, defaultState?: State | null): Pars
   });
 
   var latestState: State;
+  var depth = 0;
   var nestedParse: Parser = function (source: string, state?: State | null): Array<SingleASTNode> {
+    if (depth >= MAX_DEPTH) return [{ type: 'text', content: source }];
+
+    depth++;
+    try {
+      return parseSource(source, state);
+    } finally {
+      depth--;
+    }
+  };
+
+  var parseSource: Parser = function (source: string, state?: State | null): Array<SingleASTNode> {
     var result: Array<SingleASTNode> = [];
     state = state || latestState;
     latestState = state;
@@ -1480,6 +1498,7 @@ type Exports = {
 };
 
 export type {
+  ASTNode,
   // Hopefully you shouldn't have to use these, but they're here if you need!
   // Top-level API:
   State,
