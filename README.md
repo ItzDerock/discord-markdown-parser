@@ -11,7 +11,9 @@ Designed to be used for [discord-html-transcripts](https://github.com/ItzDerock/
 
 `discord-markdown-parser` will parse any given string into an [AST tree](https://en.wikipedia.org/wiki/Abstract_syntax_tree) and supports:
 
-- links
+- links, including masked links, email addresses and phone numbers
+- headings and subtext
+- lists
 - block quotes
 - inline quotes
 - code blocks
@@ -30,6 +32,7 @@ Designed to be used for [discord-html-transcripts](https://github.com/ItzDerock/
 - emojis
 - slash command mentions
 - guild navigation mentions
+- soundboard sounds and game mentions
 - & more
 
 ## Usage
@@ -44,6 +47,7 @@ const input = 'test **markdown** with `cool` *stuff*';
 // specify what type of markdown this is
 // this can be 'normal' or 'extended' (default = normal)
 // extended should be used if the input is from a webhook message or embed description.
+// The only difference is that masked links can then have emojis in their label, like on Discord.
 const type = 'normal';
 
 // will return an AST tree
@@ -66,4 +70,14 @@ const newRules = {
 
 // and create the parser
 const parser = SimpleMarkdown.parserFor(newRules);
+const parsed = parser('some text', { inline: true });
+```
+
+You can also remove rules that you do not need. Their syntax is then parsed as text:
+
+```js
+import { SimpleMarkdown, rules } from 'discord-markdown-parser';
+
+const { slashCommand, guildNavigation, ...remainingRules } = rules;
+const parser = SimpleMarkdown.parserFor(remainingRules);
 ```

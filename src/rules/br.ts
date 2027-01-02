@@ -3,7 +3,7 @@ import { extend } from '../utils/extend';
 
 export const br = extend(
   {
-    match: SimpleMarkdown.anyScopeRegex(/^\n/),
+    match: SimpleMarkdown.anyScopeRegex(/^(?: {2,})?\n/),
   },
   SimpleMarkdown.defaultRules.br
 );

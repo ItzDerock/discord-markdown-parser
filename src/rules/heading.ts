@@ -4,11 +4,11 @@ import { HeadingRegex } from '../utils/regex';
 
 export const heading = extend(
   {
-    match: function (source, state) {
-      if (state.prevCapture === null || state.prevCapture.slice(-1)[0] === '\n') {
-        return HeadingRegex.exec(source);
-      }
-      return null;
+    match: (source, state, prevCapture) => {
+      if (state.inLink || state.listLevel || !/^$|\n$/.test(prevCapture)) return null;
+      // on Discord, headings can only be indented if there is no other text before them
+      if (prevCapture === '\n' && source.startsWith(' ')) return null;
+      return HeadingRegex.exec(source);
     },
   },
   SimpleMarkdown.defaultRules.heading

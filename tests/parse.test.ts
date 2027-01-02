@@ -148,60 +148,28 @@ describe('Parse', () => {
     ]);
   });
 
-  test('GIVEN a string with a masked link without extended md support THEN do not parse as masked link', () => {
-    expect(parse('See [google](https://google.com)')).toEqual([
-      {
-        type: 'text',
-        content: 'See ',
-      },
-      {
-        type: 'text',
-        content: '[google',
-      },
-      {
-        type: 'text',
-        content: ']',
-      },
-      {
-        type: 'text',
-        content: '(',
-      },
-      {
-        type: 'url',
-        target: 'https://google.com',
-        content: [
-          {
-            type: 'text',
-            content: 'https://google.com',
-          },
-        ],
-      },
-      {
-        type: 'text',
-        content: ')',
-      },
-    ]);
-  });
-
-  test('GIVEN a string with a masked link with extended md support THEN parse as masked link', () => {
-    expect(parse('See [google](https://google.com)', 'extended')).toEqual([
-      {
-        type: 'text',
-        content: 'See ',
-      },
-      {
-        type: 'link',
-        title: undefined,
-        target: 'https://google.com',
-        content: [
-          {
-            type: 'text',
-            content: 'google',
-          },
-        ],
-      },
-    ]);
-  });
+  test.each(['normal', 'extended'] as const)(
+    'GIVEN a string with a masked link in %s mode THEN parse as masked link',
+    (type) => {
+      expect(parse('See [google](https://google.com)', type)).toEqual([
+        {
+          type: 'text',
+          content: 'See ',
+        },
+        {
+          type: 'link',
+          title: undefined,
+          target: 'https://google.com',
+          content: [
+            {
+              type: 'text',
+              content: 'google',
+            },
+          ],
+        },
+      ]);
+    }
+  );
 
   test.each([
     ['balanced parentheses', '[a](https://b.c/d_(e))', 'https://b.c/d_(e)'],
@@ -758,5 +726,134 @@ describe('Parse', () => {
         roleId: '123456789123456789',
       },
     ]);
+  });
+
+  // All expected results in this block were checked against the parser of the Discord client.
+  describe('Discord parity', () => {
+    const text = (content: string) => ({ type: 'text', content });
+    const br = { type: 'br' };
+    const list = (...items: unknown[][]) => ({ type: 'list', ordered: false, start: undefined, items });
+    const autolink = (content: string, target: string) => ({ type: 'autolink', content: [text(content)], target });
+
+    /** Merges neighboring text nodes, since how text is split up does not matter. */
+    const merge = (nodes: any[]): any[] =>
+      nodes.reduce((result: any[], node) => {
+        const last = result[result.length - 1];
+        if (node.type === 'text' && last?.type === 'text') last.content += node.content;
+        else if (node.items) result.push({ ...node, items: node.items.map(merge) });
+        else result.push(Array.isArray(node.content) ? { ...node, content: merge(node.content) } : { ...node });
+        return result;
+      }, []);
+
+    const expectParsed = (input: string, expected: unknown[]) =>
+      expect(merge(parse(input, 'extended'))).toEqual(expected);
+
+    test.each<[string, unknown[]]>([
+      ['- a\n* b', [list([text('a')], [text('b')])]],
+      ['x\n- a\nb', [text('x'), br, list([text('a')]), text('b')]],
+      ['- a\n  - b\n- c', [list([text('a'), list([text('b')])], [text('c')])]],
+      ['- a\n - b', [list([text('a')], [text('b')])]],
+      ['x\n  - a\n- b', [text('x'), br, list([text('a')], [text('b')])]],
+      ['- a\n  b', [list([text('a'), br, text('b')])]],
+      ['- a\n\n- b', [list([text('a')]), br, list([text('b')])]],
+      ['3. a\n1. b', [{ type: 'list', ordered: true, start: 3, items: [[text('a')], [text('b')]] }]],
+      ['0. a', [{ type: 'list', ordered: true, start: 1, items: [[text('a')]] }]],
+      ['- **a**', [list([{ type: 'strong', content: [text('a')] }])]],
+      ['- # a', [list([text('# a')])]],
+      ['> - a', [{ type: 'blockQuote', content: [list([text('a')])] }]],
+      ['a - b', [text('a - b')]],
+      ['-a', [text('-a')]],
+      ['+ a', [text('+ a')]],
+      ['- ', [text('- ')]],
+    ])('GIVEN the list %j THEN parse it like Discord', expectParsed);
+
+    test('GIVEN a deeply nested list THEN stop at the limit of Discord', () => {
+      let depth = 0;
+      for (let node = parse('- '.repeat(20) + 'a')[0]; node.type === 'list'; node = node.items[0][0]) depth++;
+      expect(depth).toBe(11);
+    });
+
+    test.each<[string, unknown[]]>([
+      [' # a', [{ type: 'heading', level: 1, content: [text('a')] }]],
+      ['## a ##', [{ type: 'heading', level: 2, content: [text('a')] }]],
+      ['# # a', [text('# # a')]],
+      ['x\n # a', [text('x'), br, text(' # a')]],
+      ['-# -# a', [text('-# -# a')]],
+      ['> ', [{ type: 'blockQuote', content: [text(' ')] }]],
+      ['```\n\n```', [{ type: 'inlineCode', content: '\n\n' }]],
+      ['*a *', [{ type: 'em', content: [text('a')] }]],
+      ['**a *b * c**', [{ type: 'strong', content: [text('a '), { type: 'em', content: [text('b')] }, text(' c')] }]],
+      ['*a *b * c*', [{ type: 'em', content: [text('a')] }, text('b * c*')]],
+      ['a  \nb', [text('a'), br, text('b')]],
+    ])('GIVEN the formatting %j THEN parse it like Discord', expectParsed);
+
+    test.each<[string, unknown[]]>([
+      ['<a@b.co>', [autolink('a@b.co', 'mailto:a@b.co')]],
+      ['<mailto:a@b.co>', [autolink('mailto:a@b.co', 'mailto:a@b.co')]],
+      ['<+1 (555) 123-4567>', [autolink('+1 (555) 123-4567', 'tel:+1-(555)-123-4567')]],
+      ['<sms:+15551234567>', [autolink('sms:+15551234567', 'sms:+15551234567')]],
+      ['<javascript:/alert(1)>', [text('javascript:/alert(1)')]],
+      ['<https://discord.com@b.co/>', [autolink('https://b.co/', 'https://discord.com@b.co/')]],
+      ['<sound:0:123>', [{ type: 'soundboard', guildId: '0', id: '123' }]],
+      ['<@$123>', [{ type: 'gameMention', id: '123' }]],
+      ['<id:home>', [{ type: 'guildNavigation', id: 'id', navigation: 'home' }]],
+    ])('GIVEN the mention or link %j THEN parse it like Discord', expectParsed);
+
+    test.each([
+      ['https://b.co/a_(b)', 'https://b.co/a_(b)'],
+      ['(https://b.co/a)', 'https://b.co/a'],
+      ['(https://b.co/a_(b))', 'https://b.co/a_(b)'],
+      ['https://b.co/a.', 'https://b.co/a'],
+    ])('GIVEN the URL %j THEN only include balanced parentheses', (input, target) => {
+      expect(parse(input).find((node) => node.type === 'url')?.target).toBe(target);
+    });
+
+    test.each([
+      '[a](b)',
+      '[a]()',
+      '[a](javascript:alert)',
+      '[a](ftp://b.co)',
+      '[a](https:/b.co)',
+      '[a](https://%62.co)',
+      '[a](https://b.co/​)',
+      '[](https://b.co)',
+      '[​](https://b.co)',
+      '[** **](https://b.co)',
+      '[https://c.co](https://b.co)',
+      '[ht**tps://c.co**](https://b.co)',
+      '[a [b](https://c.co)](https://b.co)',
+      '[<@123456789012345678>](https://b.co)',
+      '[a](https://b.co "https://c.co")',
+    ])('GIVEN the disallowed masked link %j THEN show it as text', (input) => {
+      expectParsed(input, [text(input)]);
+    });
+
+    test.each<[string, unknown[]]>([
+      [
+        '[**a** `b`](https://b.co)',
+        [{ type: 'strong', content: [text('a')] }, text(' '), { type: 'inlineCode', content: 'b' }],
+      ],
+      ['[<t:1:R>](https://b.co)', [{ type: 'timestamp', timestamp: '1', format: 'R' }]],
+      ['[👀](discord://b)', [{ type: 'twemoji', name: '👀' }]],
+      ['[# a\n- b](https://b.co)', [text('# a'), br, text('- b')]],
+      ['[\\*a](https://b.co)', [text('\\*a')]],
+      ['[a​b](https://b.co "t")', [text('ab')]],
+    ])('GIVEN the masked link %j THEN parse its label like Discord', (input, content) => {
+      const [node, ...rest] = merge(parse(input, 'extended'));
+      expect(rest).toEqual([]);
+      expect(node).toMatchObject({ type: 'link', content });
+    });
+
+    test.each(['[👀 a](https://b.co)', '[<:ab:123456789012345678>](https://b.co)'])(
+      'GIVEN the masked link %j with an emoji in its label THEN only parse it in extended mode',
+      (input) => {
+        expect(merge(parse(input, 'normal'))).toEqual([text(input)]);
+        expect(parse(input, 'extended')).toMatchObject([{ type: 'link', target: 'https://b.co' }]);
+      }
+    );
+
+    test('GIVEN a masked link with an emoji in inline code or its title THEN parse it in normal mode', () => {
+      expect(parse('[a `👀`](https://b.co "👀")')).toMatchObject([{ type: 'link', title: '👀' }]);
+    });
   });
 });

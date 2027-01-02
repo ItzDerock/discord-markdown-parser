@@ -51,19 +51,19 @@ export const HereRegex = /^@here/;
  *
  * @example >>> This is a block quote
  */
-export const BlockQuoteRegex = /^( *>>> ([\s\S]*))|^( *> [^\n]*(\n *> [^\n]*)*\n?)/;
+export const BlockQuoteRegex = /^( *>>> +([\s\S]*))|^( *>(?!>>) +[^\n]*(\n *>(?!>>) +[^\n]*)*\n?)/;
 
 /**
  * Matches code blocks with optional language specification.
  *
- * Runs of line breaks are matched as a whole, so that an unclosed code block
- * cannot cause excessive backtracking.
+ * The content has to start with something other than a line break, so that an unclosed
+ * code block with many line breaks cannot cause excessive backtracking.
  *
  * @example ```javascript
  * const example = "code";
  * ```
  */
-export const CodeBlockRegex = /^```(?:(([a-z0-9_+\-.#]+)\n+)|\n*)([^](?:[^\n]|\n+(?!\n|```))*?)\n*```/i;
+export const CodeBlockRegex = /^```(?:([a-z0-9_+\-.#]+?)\n)?\n*([^\n][^]*?)\n*```/i;
 
 /**
  * Matches the ¯\_(ツ)_/¯ emoticon.
@@ -90,14 +90,14 @@ export const StrikeThroughRegex = /^~~([\s\S]+?)~~(?!_)/;
  * This regex is designed to capture text up to certain delimiters
  * like punctuation, newlines, or specific patterns.
  */
-export const TextRegex = /^[\s\S]+?(?=[^0-9A-Za-z\s]|\n\n|\n|\w+:\S|$)/;
+export const TextRegex = /^[\s\S]+?(?=[^0-9A-Za-z\s]| {2,}\n|\n|\w+:\S|$)/;
 
 /**
  * Matches Discord timestamp mentions.
  *
  * @example <t:123456> or <t:123456:t> for specific formats
  */
-export const TimestampRegex = /^<t:(-?\d+)(?::(R|t|T|d|D|f|F|s|S))?>/;
+export const TimestampRegex = /^<t:(-?\d{1,17})(?::(R|t|T|d|D|f|F|s|S))?>/;
 
 /**
  * Matches markdown headings (H1-H3 level).
@@ -105,15 +105,17 @@ export const TimestampRegex = /^<t:(-?\d+)(?::(R|t|T|d|D|f|F|s|S))?>/;
  * @example # Heading
  * @example ## Subheading
  * @example ### Subsubheading
+ *
+ * Hashes at the end of the line are not part of the heading.
  */
-export const HeadingRegex = /^(#{1,3}) +([^\n]+?)(\n|$)/;
+export const HeadingRegex = /^ *(#{1,3})\s+((?!\s*#{1,3}\s)[^\n]+?)#*\s*(?:\n|$)/;
 
 /**
  * Matches subtext in markdown headings.
  *
  * @example -# Subtext
  */
-export const SubtextRegex = /^-# +([^\n]+?)(\n|$)/;
+export const SubtextRegex = /^-# +((?!-#)[^\n]+)(?:\n|$)/;
 
 /**
  * Matches for slash command mentions.
@@ -135,4 +137,48 @@ export const SlashCommandRegex =
  *
  * @see {@link https://discord.com/developers/docs/reference#message-formatting-guild-navigation-types} for available types
  */
-export const GuildNavigationRegex = /^<(id):(?:(customize|browse|guide)|(linked-roles)(:\d{17,20})?)>/;
+export const GuildNavigationRegex = /^<(id):(?:(home|customize|browse|guide)|(linked-roles)(:\d{17,20})?)>/;
+
+/**
+ * Matches URLs. Punctuation at the end is not part of the URL.
+ *
+ * @example https://example.com
+ */
+export const UrlRegex = /^(https?:\/\/[^\s<]+[^<.,:;"'\]\s])/;
+
+/**
+ * Matches email addresses in angle brackets.
+ *
+ * @example <user@example.com>
+ */
+export const EmailRegex = /^<([^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)>/;
+
+/**
+ * Matches phone numbers in angle brackets. They need to start with a `+`, `tel:` or `sms:`.
+ *
+ * @example <+1 (555) 123-4567>
+ */
+export const PhoneRegex = /^<((?:(?:tel|sms):\+?|\+)(?:\d|\(\d+\))(?:[- ./]?(?:\d|\(\d+\)))+)>/;
+
+/**
+ * Matches italics that have one or two spaces before the closing asterisk.
+ *
+ * @example *text *
+ */
+export const LooseEmRegex = /^\*(?=\S)((?:\*\*|\\[\s\S]|\s+(?:\\[\s\S]|[^\s*\\]|\*\*)|[^\s*\\])+?) {1,2}\*(?!\*)/;
+
+/**
+ * Matches soundboard sounds.
+ *
+ * @example <sound:123456789012345678:123456789012345678>
+ *
+ * The regex captures the guild ID, which is 0 for default sounds, and the sound ID.
+ */
+export const SoundboardRegex = /^<sound:(\d+):(\d+)>/;
+
+/**
+ * Matches game mentions.
+ *
+ * @example <@$123456789012345678>
+ */
+export const GameMentionRegex = /^<@\$(\d+)>/;
