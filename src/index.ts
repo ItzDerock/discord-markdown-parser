@@ -21,6 +21,7 @@ import { user } from './rules/discord/user';
 import { spoiler } from './rules/spoiler';
 import { heading } from './rules/heading';
 import { subtext } from './rules/subtext';
+import { link } from './rules/link';
 import { text } from './rules/text';
 import { url } from './rules/url';
 import { em } from './rules/em';
@@ -62,7 +63,7 @@ export const rules: Record<string, ParserRule> = {
 // for use in webhooks, embeds, etc
 export const rulesExtended: Record<string, ParserRule> = {
   ...rules,
-  link: SimpleMarkdown.defaultRules.link,
+  link,
 };
 
 // build the parser

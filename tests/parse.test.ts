@@ -203,6 +203,46 @@ describe('Parse', () => {
     ]);
   });
 
+  test.each([
+    ['balanced parentheses', '[a](https://b.c/d_(e))', 'https://b.c/d_(e)'],
+    ['escaped parentheses', '[a](https://b.c/d_\\(e\\))', 'https://b.c/d_(e)'],
+  ])('GIVEN a masked link with %s in the target THEN parse as masked link', (_, input, target) => {
+    expect(parse(input, 'extended')).toEqual([
+      {
+        type: 'link',
+        title: undefined,
+        target,
+        content: [
+          {
+            type: 'text',
+            content: 'a',
+          },
+        ],
+      },
+    ]);
+  });
+
+  test.each([
+    ['an unbalanced parenthesis in the target', '[a](https://b.c/d_(e)'],
+    ['too many open brackets', '[a](https://b.c) ' + '['.repeat(11)],
+    ['too long nested brackets', '[[' + 'a'.repeat(100) + ']](https://b.c)'],
+    ['too much link punctuation', '[a](https://b.c) ' + '('.repeat(201)],
+  ])('GIVEN a masked link with %s THEN do not parse as masked link', (_, input) => {
+    expect(parse(input, 'extended')[0].type).not.toBe('link');
+  });
+
+  test('GIVEN an unclosed masked link with many parentheses THEN parse without excessive backtracking', () => {
+    // Kept short on purpose: a regression should fail this test within seconds, not hang the run.
+    const input = '[a](' + '(\\)'.repeat(28);
+
+    const start = performance.now();
+    const result = parse(input, 'extended');
+    const elapsed = performance.now() - start;
+
+    expect(result.some((node) => node.type === 'link')).toBe(false);
+    expect(elapsed).toBeLessThan(500);
+  });
+
   test('GIVEN a string with an autolink THEN parse the autolink', () => {
     expect(parse('See <https://google.com>')).toEqual([
       {
