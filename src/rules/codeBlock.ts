@@ -8,8 +8,8 @@ export const codeBlock = extend(
 
     parse: function (capture, _parse, state) {
       return {
-        lang: (capture[2] || '').trim(),
-        content: capture[3] || '',
+        lang: capture[1] ?? '',
+        content: capture[2],
         inQuote: state.inQuote || false,
       };
     },

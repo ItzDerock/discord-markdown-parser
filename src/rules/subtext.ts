@@ -3,15 +3,11 @@ import { SubtextRegex } from '../utils/regex';
 
 export const subtext: ParserRule = {
   order: SimpleMarkdown.defaultRules.heading.order - 0.5,
-  match: function (source, state) {
-    if (state.prevCapture === null || state.prevCapture.slice(-1)[0] === '\n') {
-      return SubtextRegex.exec(source);
-    }
-    return null;
-  },
+  match: (source, state, prevCapture) =>
+    !state.inLink && !state.inSubtext && /^$|\n$/.test(prevCapture) ? SubtextRegex.exec(source) : null,
   parse: function (capture, parse, state) {
     return {
-      content: parse(capture[1], state),
+      content: parse(capture[1].trim(), { ...state, inSubtext: true }),
     };
   },
 };
